@@ -68,10 +68,10 @@ The prediction target is `ClosePrice`, representing the final closing price of a
 
 | Model | MdAPE | MAPE | R² | MAE | Within 10% |
 |---|---|---|---|---|---|
-| U0 Team: base + school + HOA + flooring | 7.16% | 10.61% | 0.908 | $137,369 | 62.8% |
-| U1 Team + comps | 7.18% | 10.55% | 0.910 | $136,483 | 62.9% |
-| M1 Team + month index + similar comps | 7.18% | 10.56% | 0.905 | $138,473 | 62.9% |
-| M2 M1 + geo group | 6.99% | 10.24% | 0.913 | $133,308 | 63.9% |
+| Base + school + HOA + flooring | 7.16% | 10.61% | 0.908 | $137,369 | 62.8% |
+| Base + comparable homes | 7.18% | 10.55% | 0.910 | $136,483 | 62.9% |
+| Base + month index + comparable homes | 7.18% | 10.56% | 0.905 | $138,473 | 62.9% |
+| Base + geography | 6.99% | 10.24% | 0.913 | $133,308 | 63.9% |
 
 ### Error by price band
 
