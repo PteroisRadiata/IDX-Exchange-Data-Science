@@ -2,57 +2,25 @@
 Personal public repository for IDX internship real estate project. This project creates a model that predicts the sale price (`ClosePrice`) of single-family homes in California from CRMLS sold listings, and usable Streamlit app that values a home from its listing details.
 
 ## Overview
-The price predictor lets a user enter a single resident home address, any known property details, and see
-the predicted sale price before listing. It uses investigated best features in an XGBoost model
-to determine the price, and finds other comparable properties.
+The repository contains exploratory data analysis, preprocessing and cleaning notebooks, feature engineering, model development, performance evaluation, and an interactive Streamlit application.
 
-## 1. Dataset
+### 1. Dataset
+The dataset consists of 28 monthly data files obtained from the California Regional Multiple Listing Service (CRMLS), covering January 2024 through April 2026. The CRMLS data contains residential property characteristics, geographical information, listing attributes, and historical closing prices. A chronological splitting strategy was used to evaluate the ability of the models to generalize to future property transactions. The test month was held out while features and settings were chosen, then scored once. The raw data is confidential and not in this repository.
 
-| Item | Detail |
+Target Variable
+The prediction target is `ClosePrice`, representing the final closing price of a residential property. A logarithmic transformation is applied to the target variable during model development to reduce the impact of price skewness. Model predictions were converted back to the original dollar scale for performance evaluation and application use.
+
+**Chronological split** (no random shuffling, to avoid leakage):
+
+| Split | Months |
 |---|---|
-| Source | CRMLS sold residential listings, delivered as monthly CSVs (`CRMLSSold YYYYMM.csv`) |
-| Field reference | `Trestle Property MetaData or (data_dictionary).pdf` |
-| Period | Jan 2024 – Apr 2026 (28 monthly files) |
-| Scope | Single-family residential homes in California |
-| Target | `ClosePrice` (modeled as log(ClosePrice)) |
-| Price limits | $190,000 – $8.29M (from `dataset/processed/params.json`) |
-
-**Chronological split** (no random shuffling, so future sales never leak into training):
-
-| Split | Months | Homes after cleaning |
-|---|---|---|
-| Train | Jan 2024 – Feb 2026 | 280,488 |
-| Validation | Mar 2026 | 11,343 |
-| Test | Apr 2026 | 12,238 |
-
-The test month was held out while features and settings were chosen, then scored **once**. The counts above come from `02_preprocessing`. The raw data is not in this repository.
+| Train | Jan 2024 – Feb 2026 |
+| Validation | Mar 2026 |
+| Test | Apr 2026 |
 
 ---
 
-## 2. Project structure
-
-| File | Purpose |
-|---|---|
-| `01_exploration.ipynb` | EDA: price distributions, location patterns, missing data, outliers |
-| `02_preprocessing.ipynb` | Cleaning, filtering, outlier removal, chronological split → `dataset/processed/` |
-| `03_baseline.ipynb` | Baselines: median price, linear regression by county and by ZIP |
-| `04_trees.ipynb` | Decision trees and random forests |
-| `05_feature_engineering.ipynb` | Feature experiments (geo, comps, HOA, schools, ...) with rolling CV |
-| `06_error_analysis.ipynb`, `06_new_findings.ipynb` | Error by price band and county, gradient boosting, paired bootstrap tests |
-| `07_evaluation.ipynb` | XGBoost: team model vs. alternatives on 5-month rolling CV, then the one-time test-month score → `dataset/processed/models/metrics_summary.csv` |
-| `idx_pipeline.py` | Shared helpers: metrics, rolling folds, comps, geo features, error breakdowns |
-| `unified_preprocessing.py` | Team's shared cleaning and preprocessor (imputation, target encoding) |
-| `unified_feature_engineering.py` | Team's shared feature engineering (HOA, school districts, geo clusters, comps) |
-| `build_app_model.py` | Trains the final model and writes `app_artifacts/` |
-| `app.py` | Streamlit app |
-| `app_artifacts/` | Saved model (`model.joblib`), app data, and `build_info.json` |
-
----
-
-## 3. Preprocessing
-
-Removal counts are logged in `dataset/processed/removal_log.csv`.
-
+### 2. Preprocessing
 - **Scope:** kept single-family residential homes in California. Dropped rows with a missing or ≤0 price or living area.
 - **Impossible records:** close date before the listing date, under 70 sqft of living area per bedroom, and lat/long equal to 0 or outside California.
 - **Duplicates:** same address + close date, or the same listing re-reported in a later file (kept the latest version).
@@ -61,11 +29,9 @@ Removal counts are logged in `dataset/processed/removal_log.csv`.
 - **Categoricals:** cross-fitted target encoding (5 folds, seed 42), e.g. for ZIP, city, and school district.
 - **Target:** log(ClosePrice). Predictions are converted back with `exp`.
 
-About 49% of raw train rows were kept, mostly because of the single-family filter.
-
 ---
 
-## Features
+### 3. Features
 **Final collaborated set**:
 - Base: living area, lot size, beds, baths, year built / age at sale, garage, stories, pool, lat/long, ZIP, city, county
 - **School district:** elementary and high school district from the CDE boundary shapefile, plus `DistrictSEDPct` (% socio-economically disadvantaged students in the district)
@@ -76,7 +42,19 @@ About 49% of raw train rows were kept, mostly because of the single-family filte
 
 **Most important features**: longitude, latitude, and living area by a wide margin, followed by ZIP and county.
 
-### Model results
+### 4. Model testing
+
+| Model | Notes |
+|---|---|
+| Linear regression (county / ZIP) | ZIP one-hot encoding |
+| Decision tree | Needs regularization, prone to overfitting |
+| Random forest | Large jump over linear models |
+| **XGBoost (final)** | `max_depth=7`, `learning_rate=0.05`, up to 3,000 trees with early stopping (100 rounds), `subsample=0.8`, `colsample_bytree=0.8`, seed 42 |
+| LightGBM boosting | Improved over Random Forest with rolling CV |
+
+**Validation method:** 5-month rolling CV (Nov 2025 – Mar 2026). Each month is predicted by a model trained only on earlier months, and features learned from data (encoders, clusters, comp pools) are fit on that fold's train rows only.
+
+### 5. Results
 
 | Model | MdAPE | MAPE | R² | MAE | Within 10% |
 |---|---|---|---|---|---|
@@ -110,8 +88,12 @@ About 49% of raw train rows were kept, mostly because of the single-family filte
 - **Overall bias** is −1.08%: the typical April home is predicted about 1% low.
 - Median bias = median of (predicted − actual) / actual, so positive means overpredicted. R² inside a band is not shown because each band covers a narrow price range.
 
+---
 
 ## Streamlit app
+The price predictor lets a user enter a single resident home address, any known property details, and see
+the predicted sale price before listing. It uses investigated best features in an XGBoost model
+to determine the price, and finds other comparable properties.
 
 <img width="480" height="510" alt="Screenshot 2026-11-23 132918" src="https://github.com/user-attachments/assets/ff17d5ba-5371-441f-a624-e687d6397ffe" />
 <img width="480" height="510" alt="Screenshot 2026-11-23 132939" src="https://github.com/user-attachments/assets/a3a7d7d1-0ede-43c6-ae90-d190e8e653e0" />
@@ -152,24 +134,28 @@ The app opens at http://localhost:8501. You can:
 
 ---
 
+## Repository structure
+
+| File | Purpose |
+|---|---|
+| `01_exploration.ipynb` | EDA: price distributions, location patterns, missing data, outliers |
+| `02_preprocessing.ipynb` | Cleaning, filtering, outlier removal, chronological split → `dataset/processed/` |
+| `03_baseline.ipynb` | Baselines: median price, linear regression by county and by ZIP |
+| `04_trees.ipynb` | Decision trees and random forests |
+| `05_feature_engineering.ipynb` | Feature experiments (geo, comps, HOA, schools, ...) with rolling CV |
+| `06_error_analysis.ipynb`, `06_new_findings.ipynb` | Error by price band and county, gradient boosting, paired bootstrap tests |
+| `07_evaluation.ipynb` | XGBoost: team model vs. alternatives on 5-month rolling CV, then the one-time test-month score → `dataset/processed/models/metrics_summary.csv` |
+| `idx_pipeline.py` | Shared helpers: metrics, rolling folds, comps, geo features, error breakdowns |
+| `unified_preprocessing.py` | Team's shared cleaning and preprocessor (imputation, target encoding) |
+| `unified_feature_engineering.py` | Team's shared feature engineering (HOA, school districts, geo clusters, comps) |
+| `build_app_model.py` | Trains the final model and writes `app_artifacts/` |
+| `app.py` | Streamlit app |
+| `app_artifacts/` | Saved model (`model.joblib`), app data, and `build_info.json` |
+
+---
+
 ## Authors
 Stephanie Maciejewski - ![LinkedIn](https://www.linkedin.com/in/stephanie-maciejewski-75151332/) · [r0hankrishnan](https://github.com/r0hankrishnan) · [Jehad142](https://github.com/Jehad142) · [eemilycchen](https://github.com/eemilycchen) · [soonbee207](https://github.com/soonbee207)
-
-# IDX Exchange: Home Sale Price Prediction (AVM)
-
-
-## 5. Models tested
-
-| Model | Notebook | Notes |
-|---|---|---|
-| Median price | `03_baseline` | Naive reference |
-| Linear regression (county / ZIP) | `03_baseline` | ZIP one-hot does most of the work |
-| Decision tree | `04_trees` | Needs regularization, overfits easily |
-| Random forest | `04_trees` | Large jump over linear models |
-| Gradient boosting (sklearn HistGB) | `06_new_findings` | Beat RF on rolling CV |
-| **XGBoost (final)** | `07_evaluation`, `build_app_model.py` | `max_depth=7`, `learning_rate=0.05`, up to 3,000 trees with early stopping (100 rounds), `subsample=0.8`, `colsample_bytree=0.8`, seed 42 |
-
-**Validation method:** 5-month rolling CV (Nov 2025 – Mar 2026). Each month is predicted by a model trained only on earlier months, and features learned from data (encoders, clusters, comp pools) are fit on that fold's train rows only.
 
 ---
 
