@@ -1,0 +1,11 @@
+cohort,feature,n,spearman
+Upper tier,LivingArea,2194,0.4949060048681839
+Upper tier,OriginalListPrice,2177,0.9481486370711212
+Upper tier,BuildingAge,2193,-0.13493483670611153
+Upper tier,BedroomsTotal,2198,0.30755629417777236
+Upper tier,BathroomsTotalInteger,2198,0.48898192673224383
+Below upper tier,LivingArea,6755,0.3154757868661838
+Below upper tier,OriginalListPrice,6748,0.977352817062114
+Below upper tier,BuildingAge,6720,0.11152068782969389
+Below upper tier,BedroomsTotal,6755,0.2455787155662905
+Below upper tier,BathroomsTotalInteger,6755,0.28637448050338765
