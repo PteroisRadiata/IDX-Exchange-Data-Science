@@ -1,7 +1,7 @@
 [project]
 name = "idx-exchange-data-science"
 version = "0.1.0"
-description = "Predict ClosePrice for California single-family homes before listing (CRMLS sales)."
+description = "Personal public repository for IDX internship real estate project."
 readme = "README.md"
 authors = [
     { name = "PteroisRadiata"}
