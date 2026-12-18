@@ -1,167 +1,263 @@
-# IDX-Exchange-Data-Science
-Personal public repository for IDX internship real estate project. This project creates a model that predicts the sale price (`ClosePrice`) of single-family homes in California from CRMLS sold listings, and usable Streamlit app that values a home from its listing details.
+# California Residential Real Estate Price Prediction
 
-## Overview
-The repository contains exploratory data analysis, preprocessing and cleaning notebooks, feature engineering, model development, performance evaluation, and an interactive Streamlit application.
+A collaborative data science internship project with IDX Exchange that predicts the closing price of single-family homes in California using historical California Regional Multiple Listing Service (CRMLS) records.
 
-### 1. Dataset
-The dataset consists of 28 monthly data files obtained from the California Regional Multiple Listing Service (CRMLS), covering January 2024 through April 2026. The CRMLS data contains residential property characteristics, geographical information, listing attributes, and historical closing prices. A chronological splitting strategy was used to evaluate the ability of the models to generalize to future property transactions. The test month was held out while features and settings were chosen, then scored once. The raw data is confidential and not in this repository.
+The project examines the relationship between property characteristics, location, and sale price through exploratory analysis, chronological model validation, feature engineering, and ensemble regression. It also includes a Streamlit application that uses the team's selected XGBoost model to estimate a home's sale price from its address and listing characteristics.
 
-Target Variable
-The prediction target is `ClosePrice`, representing the final closing price of a residential property. A logarithmic transformation is applied to the target variable during model development to reduce the impact of price skewness. Model predictions were converted back to the original dollar scale for performance evaluation and application use.
+**Tech stack:** Python · pandas · NumPy · scikit-learn · XGBoost · LightGBM · GeoPandas · Jupyter · Streamlit
 
-**Chronological split** (no random shuffling, to avoid leakage):
+## Project at a glance
 
-| Split | Months |
+| | |
+|---|---:|
+| Data coverage | January 2024 – April 2026 (28 monthly files) |
+| Prediction target | Closing sale price (`ClosePrice`) |
+| Reported test period | April 2026 |
+| Reported test sample | 12,340 homes |
+| Deployed model | Team XGBoost (U0) |
+| Reported test R² | 0.913 |
+| Median absolute percentage error | 7.08% |
+| Predictions within 10% of actual price | 63.4% |
+
+The performance figures are the team's reported historical results, not new results from the individual notebook investigations.
+
+## Application
+
+The interactive Streamlit application allows users to enter a California single-family home address and available property details, estimate its potential closing price, and explore comparable sales and nearby locations.
+
+<p>
+  <img width="46%" alt="Streamlit home valuation application screenshot 1" src="https://github.com/user-attachments/assets/ff17d5ba-5371-441f-a624-e687d6397ffe" />
+  <img width="46%" alt="Streamlit home valuation application screenshot 2" src="https://github.com/user-attachments/assets/a3a7d7d1-0ede-43c6-ae90-d190e8e653e0" />
+</p>
+
+The application uses the team's selected trained model rather than a separate model created from every experimental notebook.
+
+## My contributions
+
+This is my personal portfolio repository documenting my work within the collaborative internship, alongside relevant team modeling results and the application.
+
+My work focused on:
+
+- **Data exploration and quality assessment:** investigating missingness, anomalous values, distributions, property characteristics, and geographic patterns.
+- **Preprocessing and preliminary modeling:** applying filtering and cleaning approaches and evaluating linear regression and decision tree models, including target transformations and tree tuning.
+- **Feature engineering:** investigating flooring information and missingness, elevation, flood and wildfire risk, and related property features.
+- **Analytical experimentation:** testing grouping-based and predictive approaches to flooring imputation, and investigating the influence of high-value properties and geographic variation on model error.
+- **Application development:** integrating the team's selected XGBoost model into an interactive Streamlit home valuation application.
+
+The final comparative model benchmarking and selected production model came from collaborative team work. My preliminary modeling and feature investigations are documented separately so that their results and limitations can be evaluated on their own merits.
+
+## Dataset and evaluation design
+
+The source dataset comprises 28 monthly CRMLS sold-listing files containing residential property characteristics, location information, listing attributes, and recorded closing prices. Analysis was restricted to single-family residential properties in California.
+
+Raw CRMLS data is confidential and is not included in this public repository. Reproducing the original experiments requires authorized access to the source data and any relevant external feature layers.
+
+### Chronological validation
+
+The original project used a chronological holdout instead of a randomly shuffled train/test split to better approximate the prediction of future transactions.
+
+| Partition | Period |
 |---|---|
-| Train | Jan 2024 – Feb 2026 |
-| Validation | Mar 2026 |
-| Test | Apr 2026 |
+| Initial training history | January 2024 – February 2026 |
+| Final validation month | March 2026 |
+| Test month | April 2026 |
 
----
+For the team's rolling validation comparison, five historical months (November 2025–March 2026) were evaluated by training models on earlier records only. Training-window length was an experimental choice in the project rather than a fixed requirement. Learned imputers, encoders, and data-derived features should be fitted within each training fold.
 
-### 2. Preprocessing
-- **Scope:** kept single-family residential homes in California. Dropped rows with a missing or ≤0 price or living area.
-- **Impossible records:** close date before the listing date, under 70 sqft of living area per bedroom, and lat/long equal to 0 or outside California.
-- **Duplicates:** same address + close date, or the same listing re-reported in a later file (kept the latest version).
-- **Outliers:** removed outliers in ClosePrice and in price per sqft (2,804 and 1,589 train rows).
-- **Missing values:** median fill plus a `_missing` indicator column for numeric features, fit on training rows only.
-- **Categoricals:** cross-fitted target encoding (5 folds, seed 42), e.g. for ZIP, city, and school district.
-- **Target:** log(ClosePrice). Predictions are converted back with `exp`.
+April 2026 was reserved for the reported final comparison. The preliminary experiments and subsequent team comparison used different model and feature configurations; their results are reported separately below.
 
----
+### Preprocessing and feature engineering
 
-### 3. Features
-**Final collaborated set**:
-- Base: living area, lot size, beds, baths, year built / age at sale, garage, stories, pool, lat/long, ZIP, city, county
-- **School district:** elementary and high school district from the CDE boundary shapefile, plus `DistrictSEDPct` (% socio-economically disadvantaged students in the district)
-- **HOA:** monthly fee (converted from mixed billing frequencies), `HasHOA`, and a missing flag
-- **Flooring:** one 0/1 column per flooring material, plus a missing flag
+The team's final workflow included:
 
-**Tested but not kept:** elevation and the bed/bath ratio, and comparable sales.
+- Filtering to valid California single-family residential records and removing duplicate or implausible observations.
+- Reviewing impossible date sequences, living area per bedroom, and invalid geographic coordinates.
+- Applying training-data-derived outlier rules to sale price and price per square foot.
+- Imputing missing numeric features with training medians and retaining missingness indicators.
+- Encoding categorical features, such as ZIP code, city, and school district, using cross-fitted target encoding.
+- Transforming the price target to reduce right skew and inverting the transformation before reporting dollar-denominated predictions.
 
-**Most important features**: longitude, latitude, and living area by a wide margin, followed by ZIP and county.
+The individual notebooks also explore alternative cleaning and transformation strategies. They are research experiments, not necessarily identical implementations of the team's application preprocessing.
 
-### 4. Model testing
+## Feature investigations
 
-| Model | Notes |
-|---|---|
-| Linear regression (county / ZIP) | ZIP one-hot encoding |
-| Decision tree | Needs regularization, prone to overfitting |
-| Random forest | Large jump over linear models |
-| **XGBoost (final)** | `max_depth=7`, `learning_rate=0.05`, up to 3,000 trees with early stopping (100 rounds), `subsample=0.8`, `colsample_bytree=0.8`, seed 42 |
-| LightGBM boosting | Improved over Random Forest with rolling CV |
+| Feature group | Approach | Outcome or purpose |
+|---|---|---|
+| Property characteristics | Living area, lot size, bedrooms, bathrooms, age, amenities | Core predictors |
+| Location | Coordinates, ZIP, city, county | Strong location-related signal |
+| School districts | CDE district boundaries and district-level socioeconomically disadvantaged student percentage | Included in team feature set |
+| HOA | Standardized monthly fees, HOA presence, missingness | Included in team feature set |
+| Flooring | Material indicators and missingness; explored geographic and construction-era imputation | Material indicators retained in team feature set |
+| Environmental risk | FEMA flood and CAL FIRE wildfire features | Exploratory analysis on a limited sample |
+| Elevation and bed/bath ratio | Additional geographic or structural predictors | Investigated, not retained in selected team configuration |
+| Comparable sales | Historical comparable-property features | Tested as model inputs; not retained in U0, but comparable listings are useful in the application |
 
-**Validation method:** 5-month rolling CV (Nov 2025 – Mar 2026). Each month is predicted by a model trained only on earlier months, and features learned from data (encoders, clusters, comp pools) are fit on that fold's train rows only.
+The team’s reported feature-importance analysis ranked longitude, latitude, and living area highest, followed by ZIP code and county. Feature importance is model-specific and does not establish a causal effect.
 
-### 5. Results
+### Selected individual findings
 
-| Model | MdAPE | MAPE | R² | MAE | Within 10% |
-|---|---|---|---|---|---|
-| Median price | 39.66% | 49.87% | −0.105 | $585,657 | 13.7% |
-| Linear regression (ZIP) | 9.52% | 13.56% | 0.830 | $181,042 | 51.8% |
-| Decision tree (depth 20, log target) | 9.31% | 14.07% | 0.839 | $187,414 | 52.7% |
-| Random forest (log target) | 7.69% | 11.30% | 0.892 | $151,133 | 60.2% |
-| **XGBoost, team features (U0, the app's model)** | **7.08%** | **10.26%** | **0.913** | **$138,084** | **63.4%** |
+**Flooring imputation:** Grouping flooring types by location and construction period produced limited coverage. The strongest tested hierarchical grouping covered approximately 3% of missing flooring records; multilabel reconstruction also performed poorly on exact material combinations. These investigations helped identify the limits of imputing a property characteristic using indirect information rather than assuming that filling missing values necessarily improves the price model.
 
-### XGBoost tuned with selected features
+**Environmental risk:** The initial random-forest comparison evaluated flood and wildfire variables using a small January 2024 sample. It was exploratory, not an out-of-time validation of added predictive value. More complete historical, point-in-time environmental layers would be needed to determine whether the features improve future predictions.
 
-| Model | MdAPE | MAPE | R² | MAE | Within 10% |
-|---|---|---|---|---|---|
-| Base + school + HOA + flooring | 7.16% | 10.61% | 0.908 | $137,369 | 62.8% |
-| Base + comparable homes | 7.18% | 10.55% | 0.910 | $136,483 | 62.9% |
-| Base + month index + comparable homes | 7.18% | 10.56% | 0.905 | $138,473 | 62.9% |
-| Base + geography | 6.99% | 10.24% | 0.913 | $133,308 | 63.9% |
+**High-value properties:** Preliminary model error analysis indicated greater relative and absolute errors for expensive homes. This motivated the investigation of high-value properties, geographic correlations, and alternative transformations.
+
+## Results
+
+### Preliminary individual modeling
+
+The original individual notebooks recorded the following results on their April 2026 test evaluation:
+
+| Model | R² | MAE | RMSE | MAPE |
+|---|---:|---:|---:|---:|
+| Linear regression | 0.8094 | $217,213 | $429,005 | 15.9% |
+| Tuned decision tree | **0.8574** | **$186,241** | **$370,991** | **13.6%** |
+
+Relative to this preliminary linear baseline, the tuned decision tree reduced MAE by approximately 14.3%.
+
+These values are from the original cached decision tree notebook results. They are not a direct comparison with the final team's feature set and do not imply that the individual models were used in the application.
+
+### Final collaborative model comparison
+
+The team's reported April 2026 results are shown below. Predictions are evaluated on the original dollar scale.
+
+| Model | R² | MdAPE | MAPE | MAE | Within 10% |
+|---|---:|---:|---:|---:|---:|
+| Median price baseline | −0.105 | 39.66% | 49.87% | $585,657 | 13.7% |
+| Linear regression (ZIP) | 0.830 | 9.52% | 13.56% | $181,042 | 51.8% |
+| Decision tree (depth 20, log target) | 0.839 | 9.31% | 14.07% | $187,414 | 52.7% |
+| Random forest (log target) | 0.892 | 7.69% | 11.30% | $151,133 | 60.2% |
+| **XGBoost — team features (U0, app model)** | **0.913** | **7.08%** | **10.26%** | **$138,084** | **63.4%** |
+
+**Metric definitions:** R² describes explained variation relative to a constant-mean baseline; MAE and RMSE measure error on the dollar scale; MAPE and MdAPE are the mean and median absolute percentage errors, respectively; “within 10%” is the fraction of predictions whose absolute percentage error is at most 10%.
+
+### XGBoost feature-set experiments
+
+The team also evaluated alternative sets of features. The detailed table is retained for technical readers.
+
+<details>
+<summary>View alternative XGBoost feature configurations</summary>
+
+| Feature configuration | R² | MdAPE | MAPE | MAE | Within 10% |
+|---|---:|---:|---:|---:|---:|
+| Base + school + HOA + flooring | 0.908 | 7.16% | 10.61% | $137,369 | 62.8% |
+| Base + comparable homes | 0.910 | 7.18% | 10.55% | $136,483 | 62.9% |
+| Base + month index + comparable homes | 0.905 | 7.18% | 10.56% | $138,473 | 62.9% |
+| Base + geography | 0.913 | 6.99% | 10.24% | $133,308 | 63.9% |
+
+</details>
+
+U0 is the model integrated into the application, not the lowest-error configuration in every reported comparison. Alternative configurations are documented for analytical context.
+
+<details>
+<summary>Reported XGBoost settings for the selected team model</summary>
+
+- Maximum depth: 7
+- Learning rate: 0.05
+- Up to 3,000 trees with early stopping (100 rounds)
+- Row subsampling: 0.8
+- Column subsampling: 0.8
+- Random seed: 42
+
+</details>
 
 ### Error by price band
 
-| Band | Homes | MdAPE | MAPE | Within 10% | Median bias |
-|---|---|---|---|---|---|
-| <$500K | 1,689 | 7.04% | 12.51% | 62.5% | +0.80% |
-| $500K–1M | 5,156 | 5.49% | 8.22% | 73.3% | −0.60% |
-| $1–2M | 3,795 | 8.08% | 10.49% | 59.7% | −1.96% |
-| $2–4M | 1,374 | 9.77% | 12.69% | 51.1% | −3.79% |
+The original team analysis reported the following price-band results:
+
+| Closing price | Homes | MdAPE | MAPE | Within 10% | Median bias |
+|---|---:|---:|---:|---:|---:|
+| Under $500K | 1,689 | 7.04% | 12.51% | 62.5% | +0.80% |
+| $500K–$1M | 5,156 | 5.49% | 8.22% | 73.3% | −0.60% |
+| $1M–$2M | 3,795 | 8.08% | 10.49% | 59.7% | −1.96% |
+| $2M–$4M | 1,374 | 9.77% | 12.69% | 51.1% | −3.79% |
 | $4M+ | 326 | 12.39% | 15.63% | 37.7% | −10.52% |
 
-- **Most accurate on mid-priced homes:** $500K–1M, the largest band (42% of test homes), has 5.49% MdAPE.
-- **Error and underprediction grow with price.** Bias goes from +0.8% under $500K to −10.5% above $4M, so the model pulls prices toward the middle. 
-- **Overall bias** is −1.08%: the typical April home is predicted about 1% low.
-- Median bias = median of (predicted − actual) / actual, so positive means overpredicted. R² inside a band is not shown because each band covers a narrow price range.
+- Mid-priced homes ($500K–$1M) had the lowest reported MdAPE and made up approximately 42% of the test population.
+- Error and underprediction increased at the upper end of the market.
+- Overall reported median bias was −1.08%. Positive bias denotes overprediction and negative bias denotes underprediction.
 
----
+The relatively small number of luxury homes and limited information on condition, views, and finishes are plausible contributors to higher error. These descriptive results should not be interpreted as establishing causation.
 
-## Streamlit app
-The price predictor lets a user enter a single resident home address, any known property details, and see
-the predicted sale price before listing. It uses investigated best features in an XGBoost model
-to determine the price, and finds other comparable properties.
+<!-- Confirm which exact XGBoost configuration produced the price-band table before labeling it as U0. -->
 
-<img width="480" height="510" alt="Screenshot 2026-11-23 132918" src="https://github.com/user-attachments/assets/ff17d5ba-5371-441f-a624-e687d6397ffe" />
-<img width="480" height="510" alt="Screenshot 2026-11-23 132939" src="https://github.com/user-attachments/assets/a3a7d7d1-0ede-43c6-ae90-d190e8e653e0" />
+## Run locally
 
-## How to re-run
-Requires Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
+### Launch the application
+
+Requirements: Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and compatible application artifacts.
 
 ```bash
-# 1. install dependencies
 uv sync
-
-# 2. put the raw CRMLS CSVs in dataset/
-
-# 3. run the notebooks in order
-uv run jupyter lab
-#    01_exploration → 02_preprocessing → 03_baseline → 04_trees
-#    → 05_feature_engineering → 06_error_analysis → 06_new_findings → 07_evaluation
-
-# 4. train the final model and write app_artifacts/
-uv run python build_app_model.py
-```
-
-`build_app_model.py` refits the model on every month through March 2026. It prints the March validation metrics and saves them to `app_artifacts/build_info.json`. It never scores the test month.
-
----
-
-## Launch the app
-
-```bash
 uv run streamlit run app.py
 ```
 
-The app opens at http://localhost:8501. You can:
-- **Enter a home:** type the key inputs (size, beds, baths, ...). Location fields come from the nearest recorded sale.
-- See the predicted price with a range based on validation error for that price band, plus a map and comparable sales.
+Open http://localhost:8501. The application requires the trained model, supporting property/location data, and associated configuration files. If compatible artifacts are not available, the model must be rebuilt using authorized source data.
 
-`requirements.txt` pins the versions for Streamlit Community Cloud. The scikit-learn and xgboost versions must match the ones that built `app_artifacts/`.
+The application displays an estimate, a range based on historical validation error, a map, and comparable properties. The range is an empirical error-based estimate, not a calibrated prediction interval or formal appraisal.
 
----
+### Reproduce the original modeling workflow
+
+With authorized CRMLS files placed in `dataset/`, install the dependencies and launch Jupyter:
+
+```bash
+uv sync
+uv run jupyter lab
+```
+
+Run the analysis notebooks in their documented order, starting with exploration and preprocessing, then proceeding through baseline models, tree-based models, feature engineering, error analysis, and evaluation. Any optional data layers must also be obtained through their appropriate sources.
+
+The team model build script creates the application artifacts:
+
+```bash
+uv run python build_app_model.py
+```
+
+The build script is intended to refit the selected configuration using data through March 2026, without including the April test month in training. The saved build metadata records the model configuration and reported validation metrics.
+
+The scikit-learn and XGBoost versions used to load the saved model should match the versions used to train it. The original repository uses `requirements.txt` for Streamlit deployment dependencies.
 
 ## Repository structure
 
-| File | Purpose |
+The following describes the original repository layout. Personal notebook experiments are being organized separately from the shared modeling and serving code.
+
+| Path | Purpose |
 |---|---|
-| `01_exploration.ipynb` | EDA: price distributions, location patterns, missing data, outliers |
-| `02_preprocessing.ipynb` | Cleaning, filtering, outlier removal, chronological split → `dataset/processed/` |
-| `03_baseline.ipynb` | Baselines: median price, linear regression by county and by ZIP |
-| `04_trees.ipynb` | Decision trees and random forests |
-| `05_feature_engineering.ipynb` | Feature experiments (geo, comps, HOA, schools, ...) with rolling CV |
-| `06_error_analysis.ipynb`, `06_new_findings.ipynb` | Error by price band and county, gradient boosting, paired bootstrap tests |
-| `07_evaluation.ipynb` | XGBoost: team model vs. alternatives on 5-month rolling CV, then the one-time test-month score → `dataset/processed/models/metrics_summary.csv` |
-| `idx_pipeline.py` | Shared helpers: metrics, rolling folds, comps, geo features, error breakdowns |
-| `unified_preprocessing.py` | Team's shared cleaning and preprocessor (imputation, target encoding) |
-| `unified_feature_engineering.py` | Team's shared feature engineering (HOA, school districts, geo clusters, comps) |
-| `build_app_model.py` | Trains the final model and writes `app_artifacts/` |
-| `app.py` | Streamlit app |
-| `app_artifacts/` | Saved model (`model.joblib`), app data, and `build_info.json` |
+| `01_exploration.ipynb`, `02_preprocessing.ipynb` | Data audit, exploration, cleaning and preparation |
+| `03_baseline.ipynb`, `04_trees.ipynb` | Baseline models and tree-based regression |
+| `05_feature_engineering.ipynb` | Feature experiments |
+| `06_error_analysis.ipynb`, `06_new_findings.ipynb` | Diagnostics, advanced models and follow-up experiments |
+| `07_evaluation.ipynb` | Team XGBoost evaluation |
+| `idx_pipeline.py` | Shared modeling, validation and evaluation utilities |
+| `unified_preprocessing.py` | Team cleaning and preprocessing |
+| `unified_feature_engineering.py` | Team geographic and property feature engineering |
+| `build_app_model.py` | Application model training and serialization |
+| `app.py` | Streamlit interface |
+| `app_artifacts/` | Model and supporting application artifacts |
+| `requirements.txt` | Deployment dependencies |
 
----
+<!-- Update the notebook names and paths after adopting the revised notebook package. Verify app entry point and dependency files against the final application layout. -->
 
-## Authors
-Stephanie Maciejewski - ![LinkedIn](https://www.linkedin.com/in/stephanie-maciejewski-75151332/) · [r0hankrishnan](https://github.com/r0hankrishnan) · [Jehad142](https://github.com/Jehad142) · [eemilycchen](https://github.com/eemilycchen) · [soonbee207](https://github.com/soonbee207)
+## Limitations and future work
 
----
+- **Input feature coverage:** The model does not adequately capture property condition, renovation quality, views, finishes, and other qualitative factors.
+- **Luxury-home performance:** Error and systematic underprediction increase at high prices. Only 326 properties in the reported test sample closed above $4M.
+- **Temporal generalization:** One held-out month provides a limited snapshot of market conditions. Future evaluation should include multiple out-of-time holdouts and changing market regimes.
+- **Geographic and historical data quality:** Coordinate accuracy, school boundary versions, hazard data availability, and neighborhood coverage can affect feature accuracy. External layers must be appropriate to the valuation date.
+- **Subgroup performance:** Location and district-level socioeconomic information may act as demographic proxies; evaluate errors and potential disparities across relevant neighborhoods before broader deployment.
+- **Uncertainty:** Validation-error-based ranges are not guaranteed to cover future sale prices at a specified rate. Calibration and subgroup error analysis would improve interpretation.
+- **Confidential inputs:** External users cannot reproduce the original data pipeline from the public repository without authorized access.
 
-## 9. Limitations and future steps
+Future investigations include improving high-price error analysis, evaluating flooring and environmental features on strictly chronological holdouts, and assessing calibrated prediction intervals.
 
-- **No condition or quality data:** renovations, views, and interior quality aren't in the MLS fields we use. That is the main source of error, especially for luxury homes.
-- **Top price band:** on test, homes above $4M have 12.4% MdAPE and are underpredicted by a median of 10.5%. Homes at $2–4M are underpredicted by 3.8%.
-- **One test month:** April 2026 is a single snapshot of the market (12,340 homes, only 326 above $4M).
+## Authors and acknowledgments
 
+**Internship project:** IDX Exchange.
+
+- Stephanie Maciejewski — [LinkedIn](https://www.linkedin.com/in/stephanie-maciejewski-75151332/)
+- [r0hankrishnan](https://github.com/r0hankrishnan)
+- [Jehad142](https://github.com/Jehad142)
+- [eemilycchen](https://github.com/eemilycchen)
+- [soonbee207](https://github.com/soonbee207)
+
+This personal repository presents the author's analytical contributions alongside the collaborative team's model comparisons and application model. Raw CRMLS records are not redistributed.
