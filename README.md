@@ -141,12 +141,7 @@ Model C is the model integrated into the application, not the lowest-error confi
 
 ### Launch the application
 
-Requirements: Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and compatible application artifacts.
-
-```bash
-uv sync
-uv run streamlit run app.py
-```
+Requirements: Python 3.11 or later, and compatible application artifacts.
 
 Open http://localhost:8501. The application requires the trained model, supporting property/location data, and associated configuration files. If compatible artifacts are not available, the model must be rebuilt using authorized source data.
 
@@ -154,24 +149,13 @@ The application displays an estimate, a range based on historical validation err
 
 ### Reproduce the original modeling workflow
 
-With authorized CRMLS files placed in `dataset/`, install the dependencies and launch Jupyter:
-
-```bash
-uv sync
-uv run jupyter lab
-```
+With authorized CRMLS files placed in `dataset/`, install the dependencies and launch Jupyter Notebook.
 
 Run the analysis notebooks in their documented order, starting with exploration and preprocessing, then proceeding through baseline models, tree-based models, feature engineering, error analysis, and evaluation. Any optional data layers must also be obtained through their appropriate sources.
 
-The team model build script creates the application artifacts:
-
-```bash
-uv run python build_app_model.py
-```
-
 The build script is intended to refit the selected configuration using data through March 2026, without including the April test month in training. The saved build metadata records the model configuration and reported validation metrics.
 
-The scikit-learn and XGBoost versions used to load the saved model should match the versions used to train it. The original repository uses `requirements.txt` for Streamlit deployment dependencies.
+The scikit-learn and XGBoost versions used to load the saved model should match the versions used to train it. 
 
 ## Repository structure
 
