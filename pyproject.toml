@@ -1,0 +1,26 @@
+[project]
+name = "idx-exchange-data-science"
+version = "0.1.0"
+description = "Predict ClosePrice for California single-family homes before listing (CRMLS sales)."
+readme = "README.md"
+authors = [
+    { name = "PteroisRadiata", email = "125333525+r0hankrishnan@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "geopandas>=1.2.0",
+    "ipykernel>=7.4.0",
+    "lightgbm>=4.7.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.3",
+    "pandas>=3.0.6",
+    "plotly>=7.1.0",
+    "pyarrow>=26.0.0",
+    "requests>=2.34.2",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+    "shap>=0.54.1",
+    "streamlit>=1.67.0",
+    "structured-data-models>=0.2.1",
+    "xgboost>=3.4.1",
+]
