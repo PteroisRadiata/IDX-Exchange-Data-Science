@@ -14,12 +14,10 @@ The project examines the relationship between property characteristics, location
 | Prediction target | Closing sale price (`ClosePrice`) |
 | Reported test period | April 2026 |
 | Reported test sample | 12,340 homes |
-| Deployed model | Team XGBoost (U0) |
+| Deployed model | Team XGBoost |
 | Reported test R² | 0.913 |
 | Median absolute percentage error | 7.08% |
 | Predictions within 10% of actual price | 63.4% |
-
-The performance figures are the team's reported historical results, not new results from the individual notebook investigations.
 
 ## Application
 
@@ -31,20 +29,6 @@ The interactive Streamlit application allows users to enter a California single-
 </p>
 
 The application uses the team's selected trained model rather than a separate model created from every experimental notebook.
-
-## My contributions
-
-This is my personal portfolio repository documenting my work within the collaborative internship, alongside relevant team modeling results and the application.
-
-My work focused on:
-
-- **Data exploration and quality assessment:** investigating missingness, anomalous values, distributions, property characteristics, and geographic patterns.
-- **Preprocessing and preliminary modeling:** applying filtering and cleaning approaches and evaluating linear regression and decision tree models, including target transformations and tree tuning.
-- **Feature engineering:** investigating flooring information and missingness, elevation, flood and wildfire risk, and related property features.
-- **Analytical experimentation:** testing grouping-based and predictive approaches to flooring imputation, and investigating the influence of high-value properties and geographic variation on model error.
-- **Application development:** integrating the team's selected XGBoost model into an interactive Streamlit home valuation application.
-
-The final comparative model benchmarking and selected production model came from collaborative team work. My preliminary modeling and feature investigations are documented separately so that their results and limitations can be evaluated on their own merits.
 
 ## Dataset and evaluation design
 
@@ -94,14 +78,6 @@ The individual notebooks also explore alternative cleaning and transformation st
 
 The team’s reported feature-importance analysis ranked longitude, latitude, and living area highest, followed by ZIP code and county. Feature importance is model-specific and does not establish a causal effect.
 
-### Selected individual findings
-
-**Flooring imputation:** Grouping flooring types by location and construction period produced limited coverage. The strongest tested hierarchical grouping covered approximately 3% of missing flooring records; multilabel reconstruction also performed poorly on exact material combinations. These investigations helped identify the limits of imputing a property characteristic using indirect information rather than assuming that filling missing values necessarily improves the price model.
-
-**Environmental risk:** The initial random-forest comparison evaluated flood and wildfire variables using a small January 2024 sample. It was exploratory, not an out-of-time validation of added predictive value. More complete historical, point-in-time environmental layers would be needed to determine whether the features improve future predictions.
-
-**High-value properties:** Preliminary model error analysis indicated greater relative and absolute errors for expensive homes. This motivated the investigation of high-value properties, geographic correlations, and alternative transformations.
-
 ## Results
 
 ### Preliminary individual modeling
@@ -147,7 +123,7 @@ The team also evaluated alternative sets of features. The detailed table is reta
 
 </details>
 
-U0 is the model integrated into the application, not the lowest-error configuration in every reported comparison. Alternative configurations are documented for analytical context.
+Model C is the model integrated into the application, not the lowest-error configuration in every reported comparison. Alternative configurations are documented for analytical context.
 
 <details>
 <summary>Reported XGBoost settings for the selected team model</summary>
@@ -160,26 +136,6 @@ U0 is the model integrated into the application, not the lowest-error configurat
 - Random seed: 42
 
 </details>
-
-### Error by price band
-
-The original team analysis reported the following price-band results:
-
-| Closing price | Homes | MdAPE | MAPE | Within 10% | Median bias |
-|---|---:|---:|---:|---:|---:|
-| Under $500K | 1,689 | 7.04% | 12.51% | 62.5% | +0.80% |
-| $500K–$1M | 5,156 | 5.49% | 8.22% | 73.3% | −0.60% |
-| $1M–$2M | 3,795 | 8.08% | 10.49% | 59.7% | −1.96% |
-| $2M–$4M | 1,374 | 9.77% | 12.69% | 51.1% | −3.79% |
-| $4M+ | 326 | 12.39% | 15.63% | 37.7% | −10.52% |
-
-- Mid-priced homes ($500K–$1M) had the lowest reported MdAPE and made up approximately 42% of the test population.
-- Error and underprediction increased at the upper end of the market.
-- Overall reported median bias was −1.08%. Positive bias denotes overprediction and negative bias denotes underprediction.
-
-The relatively small number of luxury homes and limited information on condition, views, and finishes are plausible contributors to higher error. These descriptive results should not be interpreted as establishing causation.
-
-<!-- Confirm which exact XGBoost configuration produced the price-band table before labeling it as U0. -->
 
 ## Run locally
 
@@ -228,25 +184,10 @@ The following describes the original repository layout. Personal notebook experi
 | `05_feature_engineering.ipynb` | Feature experiments |
 | `06_error_analysis.ipynb`, `06_new_findings.ipynb` | Diagnostics, advanced models and follow-up experiments |
 | `07_evaluation.ipynb` | Team XGBoost evaluation |
-| `idx_pipeline.py` | Shared modeling, validation and evaluation utilities |
-| `unified_preprocessing.py` | Team cleaning and preprocessing |
-| `unified_feature_engineering.py` | Team geographic and property feature engineering |
 | `build_app_model.py` | Application model training and serialization |
-| `app.py` | Streamlit interface |
-| `app_artifacts/` | Model and supporting application artifacts |
-| `requirements.txt` | Deployment dependencies |
-
-<!-- Update the notebook names and paths after adopting the revised notebook package. Verify app entry point and dependency files against the final application layout. -->
+| `dashboard.py` | Streamlit interface |
 
 ## Limitations and future work
-
-- **Input feature coverage:** The model does not adequately capture property condition, renovation quality, views, finishes, and other qualitative factors.
-- **Luxury-home performance:** Error and systematic underprediction increase at high prices. Only 326 properties in the reported test sample closed above $4M.
-- **Temporal generalization:** One held-out month provides a limited snapshot of market conditions. Future evaluation should include multiple out-of-time holdouts and changing market regimes.
-- **Geographic and historical data quality:** Coordinate accuracy, school boundary versions, hazard data availability, and neighborhood coverage can affect feature accuracy. External layers must be appropriate to the valuation date.
-- **Subgroup performance:** Location and district-level socioeconomic information may act as demographic proxies; evaluate errors and potential disparities across relevant neighborhoods before broader deployment.
-- **Uncertainty:** Validation-error-based ranges are not guaranteed to cover future sale prices at a specified rate. Calibration and subgroup error analysis would improve interpretation.
-- **Confidential inputs:** External users cannot reproduce the original data pipeline from the public repository without authorized access.
 
 Future investigations include improving high-price error analysis, evaluating flooring and environmental features on strictly chronological holdouts, and assessing calibrated prediction intervals.
 
