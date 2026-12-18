@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Predict ClosePrice for California single-family homes before listing (CRMLS sales)."
 readme = "README.md"
 authors = [
-    { name = "PteroisRadiata", email = "125333525+r0hankrishnan@users.noreply.github.com" }
+    { name = "PteroisRadiata"}
 ]
 requires-python = ">=3.12"
 dependencies = [
